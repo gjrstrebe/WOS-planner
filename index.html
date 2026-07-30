@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WOS State Facility Rotation Planner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        wos: {
+                            bg: '#0a0f1d',
+                            card: 'rgba(17, 25, 46, 0.75)',
+                            accent: '#38bdf8',
+                            gold: '#fbbf24',
+                            border: 'rgba(56, 189, 248, 0.2)',
+                            danger: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top center, #152342 0%, #0a0f1d 70%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .glass-panel-gold {
+            background: rgba(30, 27, 15, 0.65);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(251, 191, 36, 0.25);
+            box-shadow: 0 8px 32px 0 rgba(251, 191, 36, 0.08);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.25);
+        }
+        .glow-gold {
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.25);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0f1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+    </style>
+</head>
+<body class="pb-16 relative">
+
+    <!-- Top Glow Deco -->
+    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-64 bg-cyan-500/10 blur-[120px] pointer-events-none rounded-full"></div>
+
+    <!-- Main Container -->
+    <div class="max-w-6xl mx-auto px-4 py-8 relative z-10">
+
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-cyan-400 text-xs font-semibold tracking-wide uppercase mb-3">
+                <i class="fa-solid fa-snowflake animate-spin" style="animation-duration: 10s;"></i> State Governance Tool
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold font-cinzel tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-sky-400 to-indigo-200 drop-shadow-sm">
+                Facility Rotation Planner
+            </h1>
+            <p class="text-slate-400 text-sm sm:text-base mt-2 max-w-2xl mx-auto">
+                Fair 3-Week Rolling Matrix (4 ON / 2 OFF) for 6 NAP Alliances in Whiteout Survival.
+            </p>
+        </header>
+
+        <!-- Top Control Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            
+            <!-- Card 1: State Config & Alliance Inputs -->
+            <div class="lg:col-span-1 glass-panel rounded-2xl p-5 border border-slate-800">
+                <h2 class="text-lg font-bold font-cinzel text-cyan-300 flex items-center gap-2 border-b border-slate-800 pb-3 mb-4">
+                    <i class="fa-solid fa-users-gear text-cyan-400"></i> NAP Alliances (Top 6)
+                </h2>
+                
+                <form id="alliance-form" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs text-slate-400 font-medium">State #</label>
+                            <input type="text" id="state-num" value="1042" class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 font-medium">Cycle Start Date</label>
+                            <input type="date" id="start-date" class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 mt-4">
+                        <label class="text-xs text-slate-400 font-medium flex justify-between">
+                            <span>Alliance Order (1 to 6)</span>
+                            <span class="text-cyan-400 text-[10px]">Auto-rotates down</span>
+                        </label>
+                        
+                        <div class="space-y-2" id="alliance-inputs">
+                            <!-- JS populated inputs -->
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="updateMatrix()" class="w-full mt-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold py-2 px-4 rounded-xl shadow-lg shadow-cyan-900/30 transition transform active:scale-95 flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-arrows-rotate"></i> Recalculate Schedule
+                    </button>
+                </form>
+            </div>
+
+            <!-- Card 2: Rotation Concept & Rules -->
+            <div class="lg:col-span-2 glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-lg font-bold font-cinzel text-amber-300 flex items-center gap-2 border-b border-slate-800 pb-3 mb-4">
+                        <i class="fa-solid fa-shield-halved text-amber-400"></i> How The 4-on-2-off System Works
+                    </h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4 text-xs">
+                        <div class="bg-slate-900/60 border border-slate-800 p-3 rounded-xl">
+                            <div class="font-bold text-cyan-300 mb-1 flex items-center gap-1.5">
+                                <span class="w-5 h-5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-500/40 inline-flex items-center justify-center text-[10px]">1</span>
+                                Week 1 Cycle
+                            </div>
+                            <p class="text-slate-400">Alliances 1, 2, 3, 4 take <strong class="text-cyan-200">Strongholds</strong>. Alliances 5 & 6 take <strong class="text-amber-300">Fortresses</strong>.</p>
+                        </div>
+
+                        <div class="bg-slate-900/60 border border-slate-800 p-3 rounded-xl">
+                            <div class="font-bold text-cyan-300 mb-1 flex items-center gap-1.5">
+                                <span class="w-5 h-5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-500/40 inline-flex items-center justify-center text-[10px]">2</span>
+                                Week 2 Cycle
+                            </div>
+                            <p class="text-slate-400">Alliances 3, 4, 5, 6 take <strong class="text-cyan-200">Strongholds</strong>. Alliances 1 & 2 take <strong class="text-amber-300">Fortresses</strong>.</p>
+                        </div>
+
+                        <div class="bg-slate-900/60 border border-slate-800 p-3 rounded-xl">
+                            <div class="font-bold text-cyan-300 mb-1 flex items-center gap-1.5">
+                                <span class="w-5 h-5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-500/40 inline-flex items-center justify-center text-[10px]">3</span>
+                                Week 3 Cycle
+                            </div>
+                            <p class="text-slate-400">Alliances 5, 6, 1, 2 take <strong class="text-cyan-200">Strongholds</strong>. Alliances 3 & 4 take <strong class="text-amber-300">Fortresses</strong>.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-cyan-950/30 border border-cyan-500/20 rounded-xl p-3 text-xs text-cyan-200/90 flex items-start gap-2">
+                        <i class="fa-solid fa-circle-info text-cyan-400 mt-0.5 text-sm"></i>
+                        <span><strong>Equal Benefits:</strong> Over any 3-week window, every NAP alliance gets exactly <strong>2 Stronghold weeks</strong> and <strong>1 Fortress week</strong>. Zero state conflicts, 100% fair reward distribution.</span>
+                    </div>
+                </div>
+
+                <!-- Support the Dev Banner (Asktechdad Ko-fi) -->
+                <div class="glass-panel-gold rounded-xl p-4 mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border border-amber-500/30">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/40 text-lg flex-shrink-0">
+                            <i class="fa-solid fa-mug-hot"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-amber-200 text-sm">Built by Asktechdad</div>
+                            <div class="text-slate-400 text-xs">Help keep state tools free & active for your alliance!</div>
+                        </div>
+                    </div>
+                    <a href="https://ko-fi.com/asktechdad" target="_blank" rel="noopener noreferrer" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-lg shadow-md transition transform hover:-translate-y-0.5 flex items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-heart text-red-700"></i> Support Asktechdad on Ko-fi
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Dynamic Schedule Grid -->
+        <h2 class="text-xl font-bold font-cinzel text-white mb-4 flex items-center justify-between">
+            <span class="flex items-center gap-2">
+                <i class="fa-solid fa-calendar-days text-cyan-400"></i> Rolling 3-Week Schedule
+            </span>
+            <span class="text-xs font-sans text-slate-400 font-normal">Auto-calculated</span>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" id="schedule-matrix">
+            <!-- Dynamically Rendered by JS -->
+        </div>
+
+        <!-- Discord Format Generator -->
+        <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-4">
+                <div>
+                    <h3 class="text-lg font-bold font-cinzel text-cyan-300 flex items-center gap-2">
+                        <i class="fa-brands fa-discord text-indigo-400"></i> Discord Announcement Export
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Copy and paste directly into your State NAP Discord channel.</p>
+                </div>
+                <button onclick="copyDiscordText()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs py-2 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-copy"></i> <span id="copy-btn-text">Copy Discord Markdown</span>
+                </button>
+            </div>
+
+            <textarea id="discord-output" readonly class="w-full h-48 bg-slate-950/90 border border-slate-800 rounded-xl p-4 font-mono text-xs text-cyan-300/90 focus:outline-none focus:border-cyan-500/50 resize-none"></textarea>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-xs text-slate-500 border-t border-slate-800/60 pt-6">
+            <p>WOS State Facility Manager &bull; Created by <strong>Asktechdad</strong></p>
+            <p class="mt-1.5">
+                Enjoying the tool? 
+                <a href="https://ko-fi.com/asktechdad" target="_blank" rel="noopener noreferrer" class="text-amber-400 font-semibold hover:underline inline-flex items-center gap-1">
+                    Buy me a coffee on Ko-fi <i class="fa-solid fa-external-link text-[10px]"></i>
+                </a>
+            </p>
+        </footer>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-cyan-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 transition-all duration-300 transform translate-y-4 pointer-events-none flex items-center gap-2 text-xs z-50">
+        <i class="fa-solid fa-circle-check text-sm"></i> Copied to Clipboard!
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // Initial state data pre-filled with user's chat context
+        const defaultAlliances = [
+            { tag: 'TPE', name: 'Christie' },
+            { tag: 'SKY', name: 'Jade' },
+            { tag: 'TUF', name: 'Allies' },
+            { tag: 'PHO', name: 'Phoenix' },
+            { tag: 'ICE', name: 'Frost' },
+            { tag: 'WAR', name: 'Warriors' }
+        ];
+
+        // Stronghold and Fortress Facility definitions
+        const facilities = {
+            strongholds: ['Stronghold 1', 'Stronghold 2', 'Stronghold 3', 'Stronghold 4'],
+            fortresses: ['Fortress 1 & 2', 'Fortress 3 & 4']
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set default date to upcoming Saturday (standard WOS event day)
+            const today = new Date();
+            const nextSat = new Date(today.setDate(today.getDate() + (6 - today.getDay() + 7) % 7));
+            document.getElementById('start-date').value = nextSat.toISOString().split('T')[0];
+
+            renderAllianceInputs();
+            updateMatrix();
+        });
+
+        function renderAllianceInputs() {
+            const container = document.getElementById('alliance-inputs');
+            container.innerHTML = defaultAlliances.map((all, idx) => `
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-500 w-4">${idx + 1}.</span>
+                    <input type="text" id="tag-${idx}" value="${all.tag}" placeholder="TAG" class="w-20 bg-slate-900/80 border border-slate-700 rounded-md px-2 py-1 text-xs text-cyan-300 font-mono font-bold uppercase focus:outline-none focus:border-cyan-400">
+                    <input type="text" id="name-${idx}" value="${all.name}" placeholder="Alliance Name / Lead" class="flex-1 bg-slate-900/80 border border-slate-700 rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-cyan-400">
+                </div>
+            `).join('');
+        }
+
+        function getAlliancesFromInput() {
+            const list = [];
+            for (let i = 0; i < 6; i++) {
+                const tag = document.getElementById(`tag-${i}`).value.trim().toUpperCase() || `ALL${i+1}`;
+                const name = document.getElementById(`name-${i}`).value.trim() || `Alliance ${i+1}`;
+                list.push({ tag, name, index: i });
+            }
+            return list;
+        }
+
+        function calculateRotation(alliances) {
+            return [
+                {
+                    week: 1,
+                    strongholds: [alliances[0], alliances[1], alliances[2], alliances[3]],
+                    fortresses: [alliances[4], alliances[5]]
+                },
+                {
+                    week: 2,
+                    strongholds: [alliances[2], alliances[3], alliances[4], alliances[5]],
+                    fortresses: [alliances[0], alliances[1]]
+                },
+                {
+                    week: 3,
+                    strongholds: [alliances[4], alliances[5], alliances[0], alliances[1]],
+                    fortresses: [alliances[2], alliances[3]]
+                }
+            ];
+        }
+
+        function updateMatrix() {
+            const alliances = getAlliancesFromInput();
+            const rotation = calculateRotation(alliances);
+            const stateNum = document.getElementById('state-num').value || '1042';
+            const startDateVal = document.getElementById('start-date').value;
+            
+            const startDate = startDateVal ? new Date(startDateVal) : new Date();
+
+            const matrixContainer = document.getElementById('schedule-matrix');
+            matrixContainer.innerHTML = '';
+
+            let discordMarkdown = `=== 🏛️ STATE #${stateNum} FACILITY ROTATION SCHEDULE 🏛️ ===\n`;
+            discordMarkdown += `*4-on / 2-off Fair Rotation Cycle (3-Week Loop)*\n\n`;
+
+            rotation.forEach((rot, idx) => {
+                const weekDate = new Date(startDate);
+                weekDate.setDate(startDate.getDate() + (idx * 7));
+                const dateStr = weekDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+                // Build UI Card
+                const card = document.createElement('div');
+                card.className = 'glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between relative overflow-hidden';
+                if (idx === 0) {
+                    card.classList.add('border-cyan-500/40', 'glow-cyan');
+                }
+
+                card.innerHTML = `
+                    ${idx === 0 ? '<div class="absolute top-0 right-0 bg-cyan-500 text-slate-950 text-[10px] font-extrabold px-3 py-0.5 rounded-bl-lg uppercase tracking-wider">Current Cycle</div>' : ''}
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+                            <div>
+                                <h3 class="font-cinzel font-bold text-lg text-white">Week ${rot.week}</h3>
+                                <div class="text-xs text-cyan-400 font-medium">${dateStr}</div>
+                            </div>
+                            <span class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300">
+                                W${rot.week}
+                            </span>
+                        </div>
+
+                        <!-- Strongholds -->
+                        <div class="mb-4">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-fort-awesome text-cyan-400"></i> Strongholds (ON)
+                            </div>
+                            <div class="space-y-1.5">
+                                ${rot.strongholds.map((a, i) => `
+                                    <div class="bg-slate-900/80 border border-slate-800/80 px-2.5 py-1.5 rounded-lg flex items-center justify-between text-xs">
+                                        <span class="text-slate-400 text-[10px] font-mono">${facilities.strongholds[i]}</span>
+                                        <span class="font-bold text-cyan-300 font-mono">[${a.tag}] <span class="text-slate-300 font-normal font-sans text-[11px]">${a.name}</span></span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Fortresses -->
+                        <div>
+                            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-shield text-amber-400"></i> Fortresses (OFF Week)
+                            </div>
+                            <div class="space-y-1.5">
+                                ${rot.fortresses.map((a, i) => `
+                                    <div class="bg-amber-950/20 border border-amber-500/20 px-2.5 py-1.5 rounded-lg flex items-center justify-between text-xs">
+                                        <span class="text-amber-400/80 text-[10px] font-mono">${facilities.fortresses[i]}</span>
+                                        <span class="font-bold text-amber-300 font-mono">[${a.tag}] <span class="text-slate-300 font-normal font-sans text-[11px]">${a.name}</span></span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                matrixContainer.appendChild(card);
+
+                // Build Discord markdown format
+                discordMarkdown += `**📅 WEEK ${rot.week} (${dateStr})**\n`;
+                discordMarkdown += `🏰 **Strongholds:**\n`;
+                rot.strongholds.forEach((a, i) => {
+                    discordMarkdown += `  • ${facilities.strongholds[i]}: **[${a.tag}]** ${a.name}\n`;
+                });
+                discordMarkdown += `🛡️ **Fortresses (Off-Week Allocation):**\n`;
+                rot.fortresses.forEach((a, i) => {
+                    discordMarkdown += `  • ${facilities.fortresses[i]}: **[${a.tag}]** ${a.name}\n`;
+                });
+                discordMarkdown += `\n`;
+            });
+
+            discordMarkdown += `👉 *Note: Schedule loops every 3 weeks automatically. Every alliance gets equal rewards!*\n`;
+            discordMarkdown += `🛠️ *Tool built by Asktechdad (https://ko-fi.com/asktechdad)*`;
+            document.getElementById('discord-output').value = discordMarkdown;
+        }
+
+        function copyDiscordText() {
+            const textarea = document.getElementById('discord-output');
+            textarea.select();
+            document.execCommand('copy');
+
+            const btnText = document.getElementById('copy-btn-text');
+            const originalText = btnText.innerText;
+            btnText.innerText = 'Copied!';
+
+            // Toast animation
+            const toast = document.getElementById('toast');
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                btnText.innerText = originalText;
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
+
